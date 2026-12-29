@@ -8,26 +8,35 @@ const { rateLimit } = require("express-rate-limit");
 
 const connectDB = require("./config/db");
 
+const Audit = require("./models/Audit");
+
 const authRoutes = require("./routes/authRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const auditRoutes = require("./routes/auditRoutes");
 
 const app = express();
 
 const PORT = Number(process.env.PORT) || 5001;
 
+// ==========================================
 // Security middleware
+// ==========================================
+
 app.use(helmet());
 
 app.use(
   cors({
     origin:
       process.env.CLIENT_URL ||
-      "http://localhost:5173",
+      "http://localhost:5174",
     credentials: true,
   })
 );
 
+// ==========================================
 // Body parser
+// ==========================================
+
 app.use(express.json({ limit: "1mb" }));
 
 app.use(
@@ -37,30 +46,44 @@ app.use(
   })
 );
 
-// API rate limiting
+// ==========================================
+// Global API rate limiting
+// ==========================================
+
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 100,
+
+  limit: 300,
+
   standardHeaders: true,
+
   legacyHeaders: false,
+
   message: {
     success: false,
-    message: "Too many requests!",
+    message: "Too many requests! Please try again later.",
   },
 });
 
 app.use("/api", limiter);
 
+// ==========================================
 // Home route
+// ==========================================
+
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
+
     message:
       "AI Website Audit Backend is Running!",
   });
 });
 
+// ==========================================
 // Health check
+// ==========================================
+
 app.get("/api/health", (req, res) => {
   const databaseConnected =
     mongoose.connection.readyState === 1;
@@ -81,17 +104,34 @@ app.get("/api/health", (req, res) => {
       ? "Connected"
       : "Disconnected",
 
+    auditEngine: "Available",
+
     timestamp: new Date().toISOString(),
   });
 });
 
+// ==========================================
 // Authentication routes
+// ==========================================
+
 app.use("/api/auth", authRoutes);
 
+// ==========================================
 // Admin routes
+// ==========================================
+
 app.use("/api/admin", adminRoutes);
 
+// ==========================================
+// Website audit routes
+// ==========================================
+
+app.use("/api/audits", auditRoutes);
+
+// ==========================================
 // Not found middleware
+// ==========================================
+
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -99,9 +139,16 @@ app.use((req, res) => {
   });
 });
 
+// ==========================================
 // Global error middleware
+// ==========================================
+
 app.use((err, req, res, next) => {
   console.error(err.message);
+
+  if (res.headersSent) {
+    return next(err);
+  }
 
   res.status(err.status || 500).json({
     success: false,
@@ -109,7 +156,44 @@ app.use((err, req, res, next) => {
   });
 });
 
+// ==========================================
+// Recover interrupted audits
+// Single-server deployment only
+// ==========================================
+
+const recoverInterruptedAudits = async () => {
+  const result = await Audit.updateMany(
+    {
+      status: {
+        $in: ["pending", "running"],
+      },
+    },
+    {
+      $set: {
+        status: "failed",
+
+        currentStep: "Audit interrupted",
+
+        completedAt: new Date(),
+
+        errorMessage:
+          "The server restarted during this audit. Please start a new audit.",
+      },
+    },
+    {
+      runValidators: true,
+    }
+  );
+
+  console.log(
+    `Interrupted audits recovered: ${result.modifiedCount}`
+  );
+};
+
+// ==========================================
 // Start server
+// ==========================================
+
 const startServer = async () => {
   try {
     if (
@@ -121,36 +205,64 @@ const startServer = async () => {
       );
     }
 
+    // Connect MongoDB
     await connectDB();
 
-    const server = app.listen(PORT, () => {
-      console.log(
-        "===================================="
-      );
+    // Start HTTP server
+    const server = app.listen(PORT, async () => {
+      try {
+        // Stop accepting new audit jobs during
+        // startup recovery by completing recovery
+        // before announcing readiness.
+        console.log(
+          "Recovering interrupted audits..."
+        );
 
-      console.log(
-        "AI Website Audit & Optimization"
-      );
+        await recoverInterruptedAudits();
 
-      console.log(
-        `Server running on port ${PORT}`
-      );
+        console.log(
+          "===================================="
+        );
 
-      console.log(
-        `URL: http://localhost:${PORT}`
-      );
+        console.log(
+          "AI Website Audit & Optimization"
+        );
 
-      console.log(
-        "Authentication API: /api/auth"
-      );
+        console.log(
+          `Server running on port ${PORT}`
+        );
 
-      console.log(
-        "Admin API: /api/admin"
-      );
+        console.log(
+          `URL: http://localhost:${PORT}`
+        );
 
-      console.log(
-        "===================================="
-      );
+        console.log(
+          "Authentication API: /api/auth"
+        );
+
+        console.log(
+          "Admin API: /api/admin"
+        );
+
+        console.log(
+          "Website Audit API: /api/audits"
+        );
+
+        console.log(
+          "Audit Engine: Available"
+        );
+
+        console.log(
+          "===================================="
+        );
+      } catch (error) {
+        console.error(
+          "Audit recovery failed:",
+          error.message
+        );
+
+        server.close(() => process.exit(1));
+      }
     });
 
     server.on("error", (error) => {

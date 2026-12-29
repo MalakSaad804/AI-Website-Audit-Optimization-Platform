@@ -11,12 +11,18 @@ import DashboardLayout from "./layouts/DashboardLayout";
 
 import Dashboard from "./pages/Dashboard";
 import NewAudit from "./pages/NewAudit";
+import History from "./pages/History";
+import AuditReport from "./pages/AuditReport";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AdminDashboard from "./pages/AdminDashboard";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import GuestRoute from "./components/GuestRoute";
+
+// ==========================================
+// Placeholder Component
+// ==========================================
 
 interface PlaceholderProps {
   title: string;
@@ -41,6 +47,10 @@ function Placeholder({
     </section>
   );
 }
+
+// ==========================================
+// Application Routes
+// ==========================================
 
 function App() {
   return (
@@ -81,15 +91,21 @@ function App() {
 
           <Route element={<DashboardLayout />}>
 
+            {/* Dashboard */}
+
             <Route
               index
               element={<Dashboard />}
             />
 
+            {/* New Website Audit */}
+
             <Route
               path="audit"
               element={<NewAudit />}
             />
+
+            {/* My Websites */}
 
             <Route
               path="websites"
@@ -101,15 +117,21 @@ function App() {
               }
             />
 
+            {/* Audit History */}
+
             <Route
               path="history"
-              element={
-                <Placeholder
-                  title="Audit History"
-                  description="Your previous audits will appear here."
-                />
-              }
+              element={<History />}
             />
+
+            {/* Saved Audit Report */}
+
+            <Route
+              path="history/:auditId"
+              element={<AuditReport />}
+            />
+
+            {/* Reports */}
 
             <Route
               path="reports"
@@ -121,6 +143,8 @@ function App() {
               }
             />
 
+            {/* AI Assistant */}
+
             <Route
               path="assistant"
               element={
@@ -130,6 +154,8 @@ function App() {
                 />
               }
             />
+
+            {/* Settings */}
 
             <Route
               path="settings"
@@ -141,7 +167,7 @@ function App() {
               }
             />
 
-            {/* Admin Only */}
+            {/* Admin Only Routes */}
 
             <Route
               element={

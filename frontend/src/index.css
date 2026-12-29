@@ -1,11 +1,17 @@
 @import "tailwindcss";
 
+/* ==========================================
+   Global Theme
+========================================== */
+
 :root {
   font-family: Inter, Arial, sans-serif;
   color: #e2e8f0;
   background: #050b19;
+
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
@@ -18,19 +24,93 @@
   --text-secondary: #94a3b8;
 }
 
-* {
+/* ==========================================
+   Global Layout
+========================================== */
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  width: 100%;
+  min-height: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
+  width: 100%;
   min-width: 320px;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 #root {
+  width: 100%;
+  min-width: 0;
   min-height: 100vh;
+  min-height: 100dvh;
 }
+
+/* ==========================================
+   Dashboard Workspace
+========================================== */
+
+.dashboard-shell {
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.dashboard-workspace {
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.dashboard-main {
+  width: 100%;
+  min-width: 0;
+}
+
+.dashboard-page {
+  width: 100%;
+  min-width: 0;
+  max-width: 1920px;
+  margin-inline: auto;
+}
+
+.dashboard-page > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* ==========================================
+   Responsive Media
+========================================== */
+
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+svg {
+  max-width: 100%;
+}
+
+canvas {
+  max-width: 100%;
+}
+
+/* ==========================================
+   Form Controls
+========================================== */
 
 button {
   cursor: pointer;
@@ -40,22 +120,38 @@ button:disabled {
   cursor: not-allowed;
 }
 
+input,
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+
 button,
 input,
+select,
+textarea,
 a {
   -webkit-tap-highlight-color: transparent;
 }
 
 button:focus-visible,
 input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
 a:focus-visible {
   outline: 2px solid #60a5fa;
   outline-offset: 3px;
 }
 
-/* Premium glass cards */
+/* ==========================================
+   Premium Glass Cards
+========================================== */
 
 .premium-card {
+  min-width: 0;
+  max-width: 100%;
+
   background: linear-gradient(
     145deg,
     rgba(19, 33, 60, 0.95),
@@ -74,18 +170,34 @@ a:focus-visible {
     box-shadow 0.3s ease;
 }
 
-.premium-card:hover {
-  border-color: rgba(96, 165, 250, 0.45);
-
-  box-shadow:
-    0 15px 40px rgba(0, 0, 0, 0.25),
-    0 0 25px rgba(65, 105, 225, 0.08);
+.premium-card h1,
+.premium-card h2,
+.premium-card h3,
+.premium-card h4,
+.premium-card h5,
+.premium-card p,
+.premium-card a {
+  overflow-wrap: anywhere;
 }
 
-/* Dashboard hero */
+@media (hover: hover) and (pointer: fine) {
+  .premium-card:hover {
+    border-color: rgba(96, 165, 250, 0.45);
+
+    box-shadow:
+      0 15px 40px rgba(0, 0, 0, 0.25),
+      0 0 25px rgba(65, 105, 225, 0.08);
+  }
+}
+
+/* ==========================================
+   Dashboard Hero
+========================================== */
 
 .premium-hero {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
 
   background:
@@ -105,7 +217,9 @@ a:focus-visible {
   border-radius: 24px;
 }
 
-/* Background grid */
+/* ==========================================
+   Background Grid
+========================================== */
 
 .hero-grid {
   background-image:
@@ -122,7 +236,9 @@ a:focus-visible {
   background-size: 35px 35px;
 }
 
-/* Gradient text */
+/* ==========================================
+   Gradient Text
+========================================== */
 
 .gradient-text {
   background: linear-gradient(
@@ -137,7 +253,9 @@ a:focus-visible {
   color: transparent;
 }
 
-/* Premium button */
+/* ==========================================
+   Premium Buttons
+========================================== */
 
 .premium-button {
   background: linear-gradient(
@@ -147,6 +265,7 @@ a:focus-visible {
   );
 
   color: white;
+
   border: 1px solid rgba(147, 197, 253, 0.25);
   border-radius: 12px;
 
@@ -157,18 +276,27 @@ a:focus-visible {
     box-shadow 0.2s ease;
 }
 
-.premium-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(37, 99, 235, 0.35);
+@media (hover: hover) and (pointer: fine) {
+  .premium-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+
+    box-shadow:
+      0 8px 25px rgba(37, 99, 235, 0.35);
+  }
 }
 
 .premium-button:active:not(:disabled) {
   transform: translateY(0);
 }
 
-/* 3D scene */
+/* ==========================================
+   3D Scene
+========================================== */
 
 .audit-scene {
+  min-width: 0;
+  max-width: 100%;
+
   background: radial-gradient(
     ellipse at center,
     rgba(65, 105, 225, 0.15),
@@ -176,7 +304,22 @@ a:focus-visible {
   );
 }
 
-/* Custom scrollbar */
+/* ==========================================
+   Responsive Table Container
+========================================== */
+
+.responsive-table {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ==========================================
+   Custom Scrollbar
+========================================== */
 
 ::-webkit-scrollbar {
   width: 7px;
@@ -197,7 +340,82 @@ a:focus-visible {
   color: white;
 }
 
-/* Accessibility */
+/* ==========================================
+   Tablet Optimization
+========================================== */
+
+@media (max-width: 1023px) {
+  .premium-card {
+    border-radius: 16px;
+  }
+
+  .premium-hero {
+    border-radius: 20px;
+  }
+}
+
+/* ==========================================
+   Mobile Optimization
+========================================== */
+
+@media (max-width: 639px) {
+  .premium-card {
+    border-radius: 14px;
+
+    box-shadow:
+      0 5px 20px rgba(0, 0, 0, 0.16);
+  }
+
+  .premium-hero {
+    border-radius: 16px;
+  }
+
+  .hero-grid {
+    background-size: 25px 25px;
+  }
+
+  input[type="text"],
+  input[type="url"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="number"],
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .premium-button {
+    min-height: 44px;
+  }
+
+  .premium-card button[aria-pressed] {
+    min-height: 44px;
+  }
+
+  .premium-card input,
+  .premium-card select {
+    min-height: 44px;
+  }
+}
+
+/* ==========================================
+   Touch Device Optimization
+========================================== */
+
+@media (pointer: coarse) {
+  .premium-button {
+    min-height: 44px;
+  }
+
+  .premium-card button[aria-pressed] {
+    min-height: 44px;
+  }
+}
+
+/* ==========================================
+   Accessibility
+========================================== */
 
 @media (prefers-reduced-motion: reduce) {
   *,

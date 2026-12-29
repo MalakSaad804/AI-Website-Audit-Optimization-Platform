@@ -1,5 +1,23 @@
 const mongoose = require("mongoose");
 
+// Supported audit categories
+const AUDIT_CATEGORIES = [
+  "seo",
+  "performance",
+  "accessibility",
+  "mobile",
+  "security",
+  "content",
+];
+
+const CATEGORY_STATUSES = [
+  "pending",
+  "completed",
+  "partial",
+  "failed",
+  "skipped",
+];
+
 // Individual audit checks
 const checkSchema = new mongoose.Schema(
   {
@@ -11,7 +29,12 @@ const checkSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["passed", "failed", "warning", "not_tested"],
+      enum: [
+        "passed",
+        "failed",
+        "warning",
+        "not_tested",
+      ],
       default: "not_tested",
     },
 
@@ -27,7 +50,13 @@ const checkSchema = new mongoose.Schema(
 
     severity: {
       type: String,
-      enum: ["info", "low", "medium", "high", "critical"],
+      enum: [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical",
+      ],
       default: "info",
     },
 
@@ -53,13 +82,7 @@ const categorySchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: [
-        "pending",
-        "completed",
-        "partial",
-        "failed",
-        "skipped",
-      ],
+      enum: CATEGORY_STATUSES,
       default: "pending",
     },
 
@@ -83,9 +106,180 @@ const categorySchema = new mongoose.Schema(
   }
 );
 
-// Website audit model
+// Weighted category scores
+const categoryScoreSchema = new mongoose.Schema(
+  {
+    category: {
+      type: String,
+      enum: AUDIT_CATEGORIES,
+      required: true,
+    },
+
+    label: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    score: {
+      type: Number,
+      min: 0,
+      max: 100,
+      default: null,
+    },
+
+    weight: {
+      type: Number,
+      min: 0,
+      max: 100,
+      required: true,
+    },
+
+    status: {
+      type: String,
+      enum: CATEGORY_STATUSES,
+      default: "pending",
+    },
+
+    weightedContribution: {
+      type: Number,
+      min: 0,
+      max: 100,
+      default: null,
+    },
+  },
+  {
+    _id: false,
+  }
+);
+
+// Audit check statistics
+const checkStatisticsSchema = new mongoose.Schema(
+  {
+    totalChecks: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    passedChecks: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    failedChecks: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    warningChecks: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    notTestedChecks: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    testedChecks: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    coverage: {
+      type: Number,
+      min: 0,
+      max: 100,
+      default: 0,
+    },
+  },
+  {
+    _id: false,
+  }
+);
+
+// Audit issue summary
+const issueSummarySchema = new mongoose.Schema(
+  {
+    total: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    critical: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    high: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    medium: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    low: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+  },
+  {
+    _id: false,
+  }
+);
+
+// Rule-based recommendations
+const recommendationSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    description: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    category: {
+      type: String,
+      enum: AUDIT_CATEGORIES,
+      required: true,
+    },
+
+    priority: {
+      type: String,
+      enum: [
+        "low",
+        "medium",
+        "high",
+        "critical",
+      ],
+      default: "medium",
+    },
+  }
+);
+
+// Main website audit model
 const auditSchema = new mongoose.Schema(
   {
+    // Audit owner
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -93,6 +287,7 @@ const auditSchema = new mongoose.Schema(
       index: true,
     },
 
+    // Website information
     url: {
       type: String,
       required: true,
@@ -117,6 +312,7 @@ const auditSchema = new mongoose.Schema(
       default: "",
     },
 
+    // Audit lifecycle
     status: {
       type: String,
       enum: [
@@ -142,11 +338,36 @@ const auditSchema = new mongoose.Schema(
       default: "Waiting to start audit",
     },
 
+    // Overall website health
     overallScore: {
       type: Number,
       min: 0,
       max: 100,
       default: null,
+    },
+
+    healthStatus: {
+      type: String,
+      enum: [
+        "Excellent",
+        "Good",
+        "Needs Improvement",
+        "Poor",
+        "Not Evaluated",
+      ],
+      default: "Not Evaluated",
+    },
+
+    availableWeight: {
+      type: Number,
+      min: 0,
+      max: 100,
+      default: 0,
+    },
+
+    categoryScores: {
+      type: [categoryScoreSchema],
+      default: [],
     },
 
     // SEO analysis
@@ -173,7 +394,7 @@ const auditSchema = new mongoose.Schema(
       default: () => ({}),
     },
 
-    // Basic security analysis
+    // Passive security analysis
     security: {
       type: categorySchema,
       default: () => ({}),
@@ -185,72 +406,35 @@ const auditSchema = new mongoose.Schema(
       default: () => ({}),
     },
 
-    // Audit issue summary
-    issueSummary: {
-      total: {
-        type: Number,
-        min: 0,
-        default: 0,
-      },
-
-      critical: {
-        type: Number,
-        min: 0,
-        default: 0,
-      },
-
-      high: {
-        type: Number,
-        min: 0,
-        default: 0,
-      },
-
-      medium: {
-        type: Number,
-        min: 0,
-        default: 0,
-      },
-
-      low: {
-        type: Number,
-        min: 0,
-        default: 0,
-      },
+    // Overall check statistics
+    checkStatistics: {
+      type: checkStatisticsSchema,
+      default: () => ({}),
     },
 
-    // AI recommendations
-    recommendations: [
-      {
-        title: {
-          type: String,
-          required: true,
-        },
+    // Audit issue summary
+    issueSummary: {
+      type: issueSummarySchema,
+      default: () => ({}),
+    },
 
-        description: {
-          type: String,
-          required: true,
-        },
+    // Improvement recommendations
+    recommendations: {
+      type: [recommendationSchema],
+      default: [],
+    },
 
-        category: {
-          type: String,
-          enum: [
-            "seo",
-            "performance",
-            "accessibility",
-            "mobile",
-            "security",
-            "content",
-          ],
-          required: true,
-        },
+    totalRecommendations: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
 
-        priority: {
-          type: String,
-          enum: ["low", "medium", "high", "critical"],
-          default: "medium",
-        },
-      },
-    ],
+    // Overall audit summary
+    summary: {
+      type: String,
+      default: "",
+    },
 
     // Audit execution details
     startedAt: {
@@ -263,6 +447,7 @@ const auditSchema = new mongoose.Schema(
       default: null,
     },
 
+    // Duration in milliseconds
     duration: {
       type: Number,
       min: 0,
@@ -304,4 +489,7 @@ auditSchema.set("toJSON", {
   },
 });
 
-module.exports = mongoose.model("Audit", auditSchema);
+module.exports = mongoose.model(
+  "Audit",
+  auditSchema
+);
