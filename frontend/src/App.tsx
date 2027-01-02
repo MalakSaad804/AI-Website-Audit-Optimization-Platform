@@ -1,4 +1,4 @@
-import {
+﻿import {
   BrowserRouter,
   Routes,
   Route,
@@ -7,54 +7,31 @@ import {
 
 import { Toaster } from "react-hot-toast";
 
+// Layout
 import DashboardLayout from "./layouts/DashboardLayout";
 
+// Pages
 import Dashboard from "./pages/Dashboard";
 import NewAudit from "./pages/NewAudit";
+import Websites from "./pages/Websites";
 import History from "./pages/History";
 import AuditReport from "./pages/AuditReport";
+import Reports from "./pages/Reports";
+import AIAssistant from "./pages/AIAssistant";
+import Settings from "./pages/Settings";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AdminDashboard from "./pages/AdminDashboard";
 
+// Route Protection
 import ProtectedRoute from "./components/ProtectedRoute";
 import GuestRoute from "./components/GuestRoute";
-
-// ==========================================
-// Placeholder Component
-// ==========================================
-
-interface PlaceholderProps {
-  title: string;
-  description: string;
-}
-
-function Placeholder({
-  title,
-  description,
-}: PlaceholderProps) {
-  return (
-    <section className="premium-card p-6">
-
-      <h1 className="text-2xl font-bold text-white">
-        {title}
-      </h1>
-
-      <p className="mt-3 text-slate-300">
-        {description}
-      </p>
-
-    </section>
-  );
-}
-
-// ==========================================
-// Application Routes
-// ==========================================
 
 function App() {
   return (
     <BrowserRouter>
+
+      {/* Global Notifications */}
 
       <Toaster
         position="top-right"
@@ -98,7 +75,7 @@ function App() {
               element={<Dashboard />}
             />
 
-            {/* New Website Audit */}
+            {/* New Audit */}
 
             <Route
               path="audit"
@@ -109,12 +86,7 @@ function App() {
 
             <Route
               path="websites"
-              element={
-                <Placeholder
-                  title="My Websites"
-                  description="Your saved websites will appear here."
-                />
-              }
+              element={<Websites />}
             />
 
             {/* Audit History */}
@@ -124,50 +96,35 @@ function App() {
               element={<History />}
             />
 
-            {/* Saved Audit Report */}
+            {/* Individual Audit Report */}
 
             <Route
               path="history/:auditId"
               element={<AuditReport />}
             />
 
-            {/* Reports */}
+            {/* Reports Center */}
 
             <Route
               path="reports"
-              element={
-                <Placeholder
-                  title="Reports"
-                  description="View and download your audit reports."
-                />
-              }
+              element={<Reports />}
             />
 
             {/* AI Assistant */}
 
             <Route
               path="assistant"
-              element={
-                <Placeholder
-                  title="AI Assistant"
-                  description="Get AI-powered website recommendations."
-                />
-              }
+              element={<AIAssistant />}
             />
 
-            {/* Settings */}
+            {/* Account Settings */}
 
             <Route
               path="settings"
-              element={
-                <Placeholder
-                  title="Settings"
-                  description="Manage your account and preferences."
-                />
-              }
+              element={<Settings />}
             />
 
-            {/* Admin Only Routes */}
+            {/* Admin Only */}
 
             <Route
               element={

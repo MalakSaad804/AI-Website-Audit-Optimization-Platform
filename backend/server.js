@@ -1,4 +1,4 @@
-require("dotenv").config();
+﻿require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
@@ -10,9 +10,14 @@ const connectDB = require("./config/db");
 
 const Audit = require("./models/Audit");
 
+// Import API routes
 const authRoutes = require("./routes/authRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const auditRoutes = require("./routes/auditRoutes");
+const aiRoutes = require("./routes/aiRoutes");
+const reportRoutes = require("./routes/reportRoutes");
+const websiteRoutes = require("./routes/websiteRoutes");
+const settingsRoutes = require("./routes/settingsRoutes");
 
 const app = express();
 
@@ -29,7 +34,15 @@ app.use(
     origin:
       process.env.CLIENT_URL ||
       "http://localhost:5174",
+
     credentials: true,
+
+    exposedHeaders: [
+      "Content-Disposition",
+      "Content-Length",
+      "X-Report-AI-Included",
+      "Retry-After",
+    ],
   })
 );
 
@@ -106,6 +119,8 @@ app.get("/api/health", (req, res) => {
 
     auditEngine: "Available",
 
+    pdfReportEngine: "Available",
+
     timestamp: new Date().toISOString(),
   });
 });
@@ -127,6 +142,25 @@ app.use("/api/admin", adminRoutes);
 // ==========================================
 
 app.use("/api/audits", auditRoutes);
+
+// ==========================================
+// AI Assistant routes
+// ==========================================
+
+app.use("/api/ai", aiRoutes);
+
+// ==========================================
+// Professional PDF Report routes
+// ==========================================
+
+app.use("/api/reports", reportRoutes);
+
+// ==========================================
+// My Websites routes
+// ==========================================
+
+app.use("/api/websites", websiteRoutes);
+app.use("/api/settings", settingsRoutes);
 
 // ==========================================
 // Not found middleware
@@ -208,61 +242,70 @@ const startServer = async () => {
     // Connect MongoDB
     await connectDB();
 
+    // Complete recovery before accepting requests
+    console.log(
+      "Recovering interrupted audits..."
+    );
+
+    await recoverInterruptedAudits();
+
     // Start HTTP server
-    const server = app.listen(PORT, async () => {
-      try {
-        // Stop accepting new audit jobs during
-        // startup recovery by completing recovery
-        // before announcing readiness.
-        console.log(
-          "Recovering interrupted audits..."
-        );
+    const server = app.listen(PORT, () => {
+      console.log(
+        "===================================="
+      );
 
-        await recoverInterruptedAudits();
+      console.log(
+        "AI Website Audit & Optimization"
+      );
 
-        console.log(
-          "===================================="
-        );
+      console.log(
+        `Server running on port ${PORT}`
+      );
 
-        console.log(
-          "AI Website Audit & Optimization"
-        );
+      console.log(
+        `URL: http://localhost:${PORT}`
+      );
 
-        console.log(
-          `Server running on port ${PORT}`
-        );
+      console.log(
+        "Authentication API: /api/auth"
+      );
 
-        console.log(
-          `URL: http://localhost:${PORT}`
-        );
+      console.log(
+        "Admin API: /api/admin"
+      );
 
-        console.log(
-          "Authentication API: /api/auth"
-        );
+      console.log(
+        "Website Audit API: /api/audits"
+      );
 
-        console.log(
-          "Admin API: /api/admin"
-        );
+      console.log(
+        "AI Assistant API: /api/ai"
+      );
 
-        console.log(
-          "Website Audit API: /api/audits"
-        );
+      console.log(
+        "PDF Report API: /api/reports"
+      );
 
-        console.log(
-          "Audit Engine: Available"
-        );
+      console.log(
+        "My Websites API: /api/websites"
+      );
 
-        console.log(
-          "===================================="
-        );
-      } catch (error) {
-        console.error(
-          "Audit recovery failed:",
-          error.message
-        );
+      console.log(
+        "Settings API: /api/settings"
+      );
 
-        server.close(() => process.exit(1));
-      }
+      console.log(
+        "Audit Engine: Available"
+      );
+
+      console.log(
+        "PDF Report Engine: Available"
+      );
+
+      console.log(
+        "===================================="
+      );
     });
 
     server.on("error", (error) => {

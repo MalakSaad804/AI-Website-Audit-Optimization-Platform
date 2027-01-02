@@ -1,4 +1,8 @@
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useState,
+  useRef,
+} from "react";
 
 import {
   ArrowLeft,
@@ -7,6 +11,11 @@ import {
   AlertCircle,
   RefreshCw,
   ScanSearch,
+  Download,
+  ShieldCheck,
+  Sparkles,
+  CheckCircle2,
+  X,
 } from "lucide-react";
 
 import {
@@ -14,9 +23,18 @@ import {
   useParams,
 } from "react-router-dom";
 
+import toast from "react-hot-toast";
+
 import auditApi, {
   getAuditErrorMessage,
 } from "../api/auditApi";
+
+import {
+  downloadAndSaveAuditPDF,
+  getReportErrorMessage,
+  isReportRequestCancelled,
+  formatReportFileSize,
+} from "../api/reportApi";
 
 import AuditResults from "../components/AuditResults";
 
@@ -44,6 +62,34 @@ function AuditReport() {
 
   const [refreshKey, setRefreshKey] =
     useState(0);
+
+  // ========================================
+  // PDF Download State
+  // ========================================
+
+  const [downloading, setDownloading] =
+    useState(false);
+
+  const [downloadError, setDownloadError] =
+    useState("");
+
+  const [downloadSuccess, setDownloadSuccess] =
+    useState("");
+
+  const downloadControllerRef =
+    useRef<AbortController | null>(null);
+
+  const canDownload =
+    audit !== null &&
+    audit._id === auditId &&
+    (
+      audit.status === "completed" ||
+      audit.status === "partial"
+    ) &&
+    typeof audit.overallScore === "number" &&
+    Number.isFinite(audit.overallScore) &&
+    audit.overallScore >= 0 &&
+    audit.overallScore <= 100;
 
   // ========================================
   // Fetch Saved Audit Report
@@ -102,10 +148,128 @@ function AuditReport() {
   }, [auditId, refreshKey]);
 
   // ========================================
+  // Reset Download State
+  // ========================================
+
+  useEffect(() => {
+    setDownloading(false);
+    setDownloadError("");
+    setDownloadSuccess("");
+
+    return () => {
+      downloadControllerRef.current?.abort();
+
+      downloadControllerRef.current = null;
+    };
+  }, [auditId, refreshKey]);
+
+  // ========================================
+  // Download PDF Report
+  // ========================================
+
+  async function handleDownloadPDF() {
+    if (
+      !auditId ||
+      !canDownload ||
+      loading ||
+      downloadControllerRef.current
+    ) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    downloadControllerRef.current = controller;
+
+    setDownloading(true);
+    setDownloadError("");
+    setDownloadSuccess("");
+
+    try {
+      const result =
+        await downloadAndSaveAuditPDF(
+          auditId,
+          controller.signal
+        );
+
+      if (
+        controller.signal.aborted ||
+        downloadControllerRef.current !== controller
+      ) {
+        return;
+      }
+
+      const fileSize =
+        formatReportFileSize(result.fileSize);
+
+      const message = result.aiIncluded
+        ? `PDF download started (${fileSize}). Saved analysis included.`
+        : `PDF download started (${fileSize}). Standard audit report.`;
+
+      setDownloadSuccess(message);
+
+      toast.success("PDF download started!");
+    } catch (requestError) {
+      if (
+        controller.signal.aborted ||
+        downloadControllerRef.current !== controller ||
+        isReportRequestCancelled(requestError)
+      ) {
+        return;
+      }
+
+      const message =
+        await getReportErrorMessage(requestError);
+
+      if (
+        controller.signal.aborted ||
+        downloadControllerRef.current !== controller
+      ) {
+        return;
+      }
+
+      setDownloadError(message);
+
+      toast.error(message);
+    } finally {
+      if (
+        downloadControllerRef.current === controller
+      ) {
+        downloadControllerRef.current = null;
+
+        setDownloading(false);
+      }
+    }
+  }
+
+  // ========================================
+  // Cancel Download
+  // ========================================
+
+  function cancelDownload() {
+    downloadControllerRef.current?.abort();
+
+    downloadControllerRef.current = null;
+
+    setDownloading(false);
+    setDownloadError("");
+    setDownloadSuccess("");
+
+    toast("Download cancelled.");
+  }
+
+  // ========================================
   // Actions
   // ========================================
 
   function refreshReport() {
+    downloadControllerRef.current?.abort();
+
+    downloadControllerRef.current = null;
+
+    setDownloading(false);
+    setDownloadError("");
+    setDownloadSuccess("");
     setLoading(true);
 
     setRefreshKey(
@@ -139,11 +303,9 @@ function AuditReport() {
             onClick={goBackToHistory}
             className="mb-4 flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-blue-400 transition-colors hover:text-blue-300"
           >
-
             <ArrowLeft size={18} />
 
             Back to Audit History
-
           </button>
 
           <div className="flex items-center gap-3">
@@ -175,8 +337,8 @@ function AuditReport() {
           <button
             type="button"
             onClick={refreshReport}
-            disabled={loading}
-            className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+            disabled={loading || downloading}
+            className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-sm font-medium text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
 
             <RefreshCw
@@ -325,6 +487,313 @@ function AuditReport() {
               </div>
 
             </div>
+
+          </section>
+
+          {/* Professional PDF Download Card */}
+
+          <section
+            aria-busy={downloading}
+            className="premium-card relative isolate overflow-hidden border-blue-500/20 p-5 sm:p-7"
+          >
+
+            {/* Decorative Background */}
+
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-20 -top-20 -z-10 h-64 w-64 rounded-full bg-blue-600/10 blur-3xl"
+            />
+
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+
+              <div className="flex min-w-0 items-start gap-4">
+
+                <div className="shrink-0 rounded-2xl border border-blue-400/20 bg-blue-500/10 p-4 shadow-lg shadow-blue-950/30">
+
+                  <FileText
+                    size={32}
+                    className="text-blue-400"
+                  />
+
+                </div>
+
+                <div className="min-w-0">
+
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/20 bg-blue-500/10 px-3 py-1 text-xs font-semibold text-blue-300">
+
+                      <Sparkles size={13} />
+
+                      Professional Export
+
+                    </span>
+
+                  </div>
+
+                  <h2 className="text-xl font-bold text-white sm:text-2xl">
+                    Professional Audit Report
+                  </h2>
+
+                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-400">
+                    Download a professionally formatted
+                    PDF containing website audit scores,
+                    detailed findings, recommendations
+                    and available saved AI analysis.
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
+
+                    <span className="flex items-center gap-1.5">
+
+                      <ShieldCheck
+                        size={15}
+                        className="text-emerald-400"
+                      />
+
+                      Secure Download
+
+                    </span>
+
+                    <span className="flex items-center gap-1.5">
+
+                      <FileText
+                        size={15}
+                        className="text-blue-400"
+                      />
+
+                      PDF Format
+
+                    </span>
+
+                    <span className="flex items-center gap-1.5">
+
+                      <Sparkles
+                        size={15}
+                        className="text-cyan-400"
+                      />
+
+                      Saved AI Insights
+
+                    </span>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+              {/* Download Actions */}
+
+              <div className="flex w-full shrink-0 flex-col gap-3 lg:w-auto">
+
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadPDF()}
+                  disabled={
+                    !canDownload ||
+                    downloading ||
+                    loading
+                  }
+                  className="premium-button flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold transition-all motion-safe:hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 disabled:transform-none"
+                >
+
+                  {downloading ? (
+
+                    <>
+
+                      <LoaderCircle
+                        size={19}
+                        className="motion-safe:animate-spin"
+                      />
+
+                      Generating PDF...
+
+                    </>
+
+                  ) : (
+
+                    <>
+
+                      <Download size={19} />
+
+                      Download PDF Report
+
+                    </>
+
+                  )}
+
+                </button>
+
+                {downloading && (
+
+                  <button
+                    type="button"
+                    onClick={cancelDownload}
+                    className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-700 px-4 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+                  >
+
+                    <X size={16} />
+
+                    Cancel Download
+
+                  </button>
+
+                )}
+
+                <p className="text-center text-xs text-slate-500">
+                  No additional AI request required
+                </p>
+
+              </div>
+
+            </div>
+
+            {/* Report Availability */}
+
+            {!canDownload && (
+
+              <div
+                role="status"
+                className="mt-5 flex items-start gap-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4"
+              >
+
+                <AlertCircle
+                  size={19}
+                  className="shrink-0 text-amber-400"
+                />
+
+                <p className="text-sm text-amber-200">
+                  PDF reports are available only for
+                  completed or partial website audits
+                  with a valid audit score.
+                </p>
+
+              </div>
+
+            )}
+
+            {/* Download Loading State */}
+
+            {downloading && (
+
+              <div
+                role="status"
+                className="mt-5 rounded-xl border border-blue-500/20 bg-blue-500/5 p-4"
+              >
+
+                <div className="flex items-center gap-3">
+
+                  <LoaderCircle
+                    size={20}
+                    className="shrink-0 text-blue-400 motion-safe:animate-spin"
+                  />
+
+                  <div>
+
+                    <p className="text-sm font-semibold text-blue-300">
+                      Preparing your professional report
+                    </p>
+
+                    <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                      Retrieving saved audit findings
+                      and generating your PDF document.
+                      Please wait...
+                    </p>
+
+                  </div>
+
+                </div>
+
+                <div
+                  aria-hidden="true"
+                  className="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-800"
+                >
+
+                  <div className="h-full w-full rounded-full bg-linear-to-r from-blue-600 via-cyan-400 to-blue-600 motion-safe:animate-pulse" />
+
+                </div>
+
+              </div>
+
+            )}
+
+            {/* Download Success */}
+
+            {downloadSuccess && (
+
+              <div
+                role="status"
+                className="mt-5 flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4"
+              >
+
+                <CheckCircle2
+                  size={21}
+                  className="shrink-0 text-emerald-400"
+                />
+
+                <div className="min-w-0">
+
+                  <p className="text-sm font-semibold text-emerald-300">
+                    PDF Ready
+                  </p>
+
+                  <p className="mt-1 break-words text-sm text-slate-300">
+                    {downloadSuccess}
+                  </p>
+
+                  <p className="mt-2 text-xs text-slate-400">
+                    Check your browser's downloads folder.
+                  </p>
+
+                </div>
+
+              </div>
+
+            )}
+
+            {/* Download Error */}
+
+            {downloadError && (
+
+              <div
+                role="alert"
+                className="mt-5 flex items-start gap-3 rounded-xl border border-red-500/20 bg-red-500/5 p-4"
+              >
+
+                <AlertCircle
+                  size={21}
+                  className="shrink-0 text-red-400"
+                />
+
+                <div className="min-w-0 flex-1">
+
+                  <p className="text-sm font-semibold text-red-300">
+                    PDF Download Failed
+                  </p>
+
+                  <p className="mt-1 break-words text-sm text-slate-300">
+                    {downloadError}
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadPDF()}
+                    disabled={!canDownload || downloading}
+                    className="mt-3 flex min-h-11 items-center gap-2 rounded-lg border border-red-400/20 px-3 py-2 text-sm font-medium text-red-300 hover:bg-red-500/10 disabled:opacity-50"
+                  >
+
+                    <RefreshCw size={15} />
+
+                    Try Again
+
+                  </button>
+
+                </div>
+
+              </div>
+
+            )}
 
           </section>
 

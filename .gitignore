@@ -47,3 +47,9 @@ playwright/.cache/
 
 # Deployment files
 .vercel/
+# Generated test reports
+backend/test-*-report.pdf
+backend/downloaded-audit-report.pdf
+backend/report-headers.txt
+backend/*.bak
+/test-professional-report.pdf

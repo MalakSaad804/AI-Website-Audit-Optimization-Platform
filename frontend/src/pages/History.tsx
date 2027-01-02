@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 
 import auditApi, {
@@ -149,6 +149,8 @@ function getVisiblePages(
 
 function History() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialSearch = (searchParams.get("search") ?? "").trim().slice(0, 100);
 
   // ========================================
   // Audit States
@@ -177,10 +179,10 @@ function History() {
   // ========================================
 
   const [search, setSearch] =
-    useState("");
+    useState(initialSearch);
 
   const [debouncedSearch, setDebouncedSearch] =
-    useState("");
+    useState(initialSearch);
 
   const [statusFilter, setStatusFilter] =
     useState<StatusFilter>("all");
@@ -1791,7 +1793,7 @@ function History() {
 
                   <>
 
-                    <Trash2 size={18} />npx tsc --build
+                    <Trash2 size={18} />
                     
 
                     Delete Audit

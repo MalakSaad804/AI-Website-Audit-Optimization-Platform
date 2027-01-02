@@ -24,6 +24,7 @@ interface AuthContextType {
   isAdmin: boolean;
   login: (data: LoginData) => Promise<User>;
   register: (data: RegisterData) => Promise<User>;
+  updateUser: (updatedUser: User) => void;
   logout: () => void;
 }
 
@@ -171,6 +172,26 @@ export function AuthProvider({
     return response.data.user;
   };
 
+  // Synchronize updated profile
+  const updateUser = (updatedUser: User) => {
+    setUser((currentUser) => {
+      if (
+        !currentUser ||
+        currentUser._id !== updatedUser._id ||
+        !updatedUser.isActive ||
+        !sessionStorage.getItem(TOKEN_KEY)
+      ) {
+        return currentUser;
+      }
+
+      return {
+        ...currentUser,
+        name: updatedUser.name,
+        updatedAt: updatedUser.updatedAt,
+      };
+    });
+  };
+
   // Logout user
   const logout = () => {
     sessionStorage.removeItem(TOKEN_KEY);
@@ -191,6 +212,7 @@ export function AuthProvider({
         isAdmin,
         login,
         register,
+        updateUser,
         logout,
       }}
     >
