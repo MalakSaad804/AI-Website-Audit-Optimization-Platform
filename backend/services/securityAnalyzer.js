@@ -1,4 +1,4 @@
-const cheerio = require("cheerio");
+const htmlParser = require("./htmlParserService");
 
 const {
   calculateScore,
@@ -23,7 +23,9 @@ function createCheck(
 }
 
 function analyzeSecurity(website) {
-  const $ = cheerio.load(website.html);
+  const $ = htmlParser.load(website.html);
+
+  try {
 
   const checks = [];
 
@@ -337,7 +339,7 @@ function analyzeSecurity(website) {
 
           if (resourceUrl.protocol === "http:") {
             mixedResources.push({
-              tag: element.tagName,
+              tag: element.tagName.toLowerCase(),
               url: resourceUrl.origin +
                 resourceUrl.pathname,
             });
@@ -682,6 +684,9 @@ function analyzeSecurity(website) {
       totalChecks: checks.length,
     },
   };
+  } finally {
+    $.close();
+  }
 }
 
 module.exports = {

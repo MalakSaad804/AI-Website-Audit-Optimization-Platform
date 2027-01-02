@@ -1,4 +1,4 @@
-const cheerio = require("cheerio");
+const htmlParser = require("./htmlParserService");
 
 // Calculate category score
 function calculateScore(checks) {
@@ -46,7 +46,9 @@ function createCheck(
 
 // Analyze website SEO
 function analyzeSEO(website) {
-  const $ = cheerio.load(website.html);
+  const $ = htmlParser.load(website.html);
+
+  try {
 
   const checks = [];
 
@@ -420,7 +422,7 @@ function analyzeSEO(website) {
   $("h1,h2,h3,h4,h5,h6").each(
     (_, element) => {
       const level = Number(
-        element.tagName.slice(1)
+        element.tagName.toLowerCase().slice(1)
       );
 
       if (level > previousLevel + 1) {
@@ -509,6 +511,9 @@ function analyzeSEO(website) {
       totalChecks: checks.length,
     },
   };
+  } finally {
+    $.close();
+  }
 }
 
 module.exports = {

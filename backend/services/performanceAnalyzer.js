@@ -1,4 +1,4 @@
-const cheerio = require("cheerio");
+const htmlParser = require("./htmlParserService");
 
 const {
   calculateScore,
@@ -23,7 +23,9 @@ function createCheck(
 }
 
 function analyzePerformance(website) {
-  const $ = cheerio.load(website.html);
+  const $ = htmlParser.load(website.html);
+
+  try {
 
   const checks = [];
 
@@ -444,6 +446,9 @@ function analyzePerformance(website) {
       totalChecks: checks.length,
     },
   };
+  } finally {
+    $.close();
+  }
 }
 
 module.exports = {

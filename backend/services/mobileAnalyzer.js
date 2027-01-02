@@ -1,4 +1,4 @@
-const cheerio = require("cheerio");
+const htmlParser = require("./htmlParserService");
 
 const {
   calculateScore,
@@ -23,7 +23,9 @@ function createCheck(
 }
 
 function analyzeMobile(website) {
-  const $ = cheerio.load(website.html);
+  const $ = htmlParser.load(website.html);
+
+  try {
 
   const checks = [];
 
@@ -124,7 +126,7 @@ function analyzeMobile(website) {
 
     if (width !== null && width > 480) {
       fixedWidthElements.push({
-        tag: element.tagName,
+        tag: element.tagName.toLowerCase(),
         width,
       });
     }
@@ -437,6 +439,9 @@ function analyzeMobile(website) {
       totalChecks: checks.length,
     },
   };
+  } finally {
+    $.close();
+  }
 }
 
 module.exports = {

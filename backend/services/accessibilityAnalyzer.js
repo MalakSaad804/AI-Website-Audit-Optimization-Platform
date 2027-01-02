@@ -1,4 +1,4 @@
-const cheerio = require("cheerio");
+const htmlParser = require("./htmlParserService");
 
 const {
   calculateScore,
@@ -23,7 +23,9 @@ function createCheck(
 }
 
 function analyzeAccessibility(website) {
-  const $ = cheerio.load(website.html);
+  const $ = htmlParser.load(website.html);
+
+  try {
 
   const checks = [];
 
@@ -261,7 +263,7 @@ function analyzeAccessibility(website) {
 
     let name = getAccessibleName(element);
 
-    if (element.tagName === "input") {
+    if (element.tagName.toLowerCase() === "input") {
       if (type === "image") {
         name =
           name ||
@@ -398,7 +400,7 @@ function analyzeAccessibility(website) {
 
   headings.each((_, element) => {
     const level = Number(
-      element.tagName.slice(1)
+      element.tagName.toLowerCase().slice(1)
     );
 
     if (level > previousLevel + 1) {
@@ -604,6 +606,9 @@ function analyzeAccessibility(website) {
       totalChecks: checks.length,
     },
   };
+  } finally {
+    $.close();
+  }
 }
 
 module.exports = {

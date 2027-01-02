@@ -1,4 +1,4 @@
-const cheerio = require("cheerio");
+const htmlParser = require("./htmlParserService");
 
 const {
   calculateScore,
@@ -81,7 +81,9 @@ const STOP_WORDS = new Set([
 ]);
 
 function analyzeContent(website) {
-  const $ = cheerio.load(website.html);
+  const $ = htmlParser.load(website.html);
+
+  try {
 
   const checks = [];
 
@@ -162,7 +164,7 @@ function analyzeContent(website) {
   };
 
   headingElements.each((_, element) => {
-    const tag = element.tagName;
+    const tag = element.tagName.toLowerCase();
 
     if (tag in headingCounts) {
       headingCounts[tag]++;
@@ -686,6 +688,9 @@ function analyzeContent(website) {
       totalChecks: checks.length,
     },
   };
+  } finally {
+    $.close();
+  }
 }
 
 module.exports = {
